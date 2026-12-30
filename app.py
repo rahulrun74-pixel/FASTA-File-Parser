@@ -148,7 +148,10 @@ def home():
 
         try:
 
-            content = file.read().decode("utf-8")
+            content = file.read().decode("utf-8-sig")
+            if not content.lstrip().startswith(">"):
+                raise ValueError("Missing header")
+            content = content.lstrip()
 
             records = SeqIO.parse(
                 StringIO(content),
@@ -158,6 +161,8 @@ def home():
             for record in records:
 
                 sequence = record.seq
+                if not record.id or not sequence:
+                    raise ValueError("Incomplete record")
 
                 results.append({
                     "id": record.id,
@@ -165,9 +170,12 @@ def home():
                     "gc": calculate_gc_content(sequence)
                 })
 
-        except Exception as e:
+            if not results:
+                raise ValueError("No records")
 
-            error = f"Error parsing FASTA file: {str(e)}"
+        except ValueError:
+            results.clear()
+            error = "Use UTF-8 FASTA with a >identifier and sequence for every record."
 
     return render_template_string(
         HTML,
@@ -177,4 +185,4 @@ def home():
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run()
